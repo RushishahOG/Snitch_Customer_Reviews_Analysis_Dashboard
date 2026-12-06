@@ -1,0 +1,11 @@
+[
+  {
+    "name": "example_cookie_name",
+    "value": "replace_with_your_cookie_value",
+    "domain": ".trustpilot.com",
+    "path": "/",
+    "httpOnly": false,
+    "secure": true,
+    "sameSite": "Lax"
+  }
+]

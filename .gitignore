@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+venv/
+.venv/
+env/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Sensitive browser data, sessions, and cookies
+browser_data/
+config/*_cookies.json
+config/cookies.json
+
+# Saved web assets & large raw HTML dumps
+html_pages/
+
+# Scraper & Intelligence generated outputs & logs
+output/
+logs/
+*.log
+data/processed/
+data/exports/
+reports/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.tmp
+*.bak
