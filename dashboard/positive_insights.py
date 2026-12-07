@@ -67,9 +67,9 @@ def render_positive_page(data: dict[str, Any]) -> None:
                     textposition="outside",
                 )
             )
-            apply_snitch_plotly_template(fig, height=310, margin=dict(t=16, b=24, l=200, r=36))
+            apply_snitch_plotly_template(fig, height=310, margin=dict(t=16, b=24, l=12, r=32))
             fig.update_layout(showlegend=False, xaxis=dict(range=[0, max(int(ordered["positive_review_count"].max()) + 4, 10)]))
-            st.plotly_chart(fig, width="stretch")
+            st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 
     with col2:
         with render_chart_card("Supporting customer quotes", "Pick a theme to inspect evidence"):

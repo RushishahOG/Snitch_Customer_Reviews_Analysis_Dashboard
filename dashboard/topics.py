@@ -73,9 +73,9 @@ def render_topics_page(data: dict[str, Any]) -> None:
                     textposition="outside",
                 )
             )
-            apply_snitch_plotly_template(fig, height=340, margin=dict(t=16, b=24, l=220, r=36))
+            apply_snitch_plotly_template(fig, height=340, margin=dict(t=16, b=24, l=12, r=32))
             fig.update_layout(showlegend=False, xaxis=dict(range=[0, max(int(ordered["review_count"].max()), 10) + 8]))
-            st.plotly_chart(fig, width="stretch")
+            st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 
     with col2:
         with render_chart_card("Inspect cluster quotes", "Select a cluster to view keywords and evidence"):

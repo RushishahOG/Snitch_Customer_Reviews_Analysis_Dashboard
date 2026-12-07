@@ -45,28 +45,30 @@ def aspect_heatmap(aspect_summary_df: pd.DataFrame) -> go.Figure:
     )
     return apply_snitch_plotly_template(
         fig,
-        height=500,
-        margin=dict(t=16, b=24, l=180, r=20),
+        height=460,
+        margin=dict(t=16, b=24, l=12, r=16),
     )
 
 
 def negative_problems_bar(problems_df: pd.DataFrame) -> go.Figure:
-    ordered = problems_df.sort_values("complaint_count", ascending=True)
+    ordered = problems_df.sort_values("complaint_count", ascending=True).copy()
+    short_y = ordered["problem"].apply(lambda s: s[:28] + ("…" if len(s) > 28 else ""))
     fig = go.Figure(
         go.Bar(
             x=ordered["complaint_count"],
-            y=ordered["problem"],
+            y=short_y,
             orientation="h",
             marker_color=[SEVERITY_COLORS.get(s, ACCENT_COLOR) for s in ordered["severity"]],
             text=ordered["complaint_count"],
             textposition="outside",
+            hovertext=ordered["problem"],
         )
     )
-    max_x = max(int(ordered["complaint_count"].max()), 10) + 12
+    max_x = max(int(ordered["complaint_count"].max()), 10) + 14
     fig = apply_snitch_plotly_template(
         fig,
         height=360,
-        margin=dict(t=16, b=24, l=250, r=40),
+        margin=dict(t=16, b=24, l=12, r=32),
     )
     fig.update_layout(showlegend=False, xaxis=dict(range=[0, max_x]))
     return fig

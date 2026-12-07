@@ -199,24 +199,26 @@ def render_executive_overview(data: dict[str, Any]) -> None:
             title="Top customer pain points",
             subtitle="Complaint volume colored by operational severity",
         ):
-            top_neg_df = neg_df.head(6).sort_values("complaint_count", ascending=True)
+            top_neg_df = neg_df.head(6).sort_values("complaint_count", ascending=True).copy()
+            short_y = top_neg_df["problem"].apply(lambda s: s[:26] + ("…" if len(s) > 26 else ""))
             fig_bar = go.Figure(
                 go.Bar(
                     x=top_neg_df["complaint_count"],
-                    y=top_neg_df["problem"],
+                    y=short_y,
                     orientation="h",
                     marker_color=[SEVERITY_COLORS.get(s, ACCENT_COLOR) for s in top_neg_df["severity"]],
                     text=top_neg_df["complaint_count"],
                     textposition="outside",
+                    hovertext=top_neg_df["problem"],
                 )
             )
             apply_snitch_plotly_template(
                 fig_bar,
                 height=300,
-                margin=dict(t=16, b=24, l=220, r=42),
+                margin=dict(t=16, b=24, l=12, r=34),
             )
-            fig_bar.update_layout(showlegend=False, xaxis=dict(range=[0, max(int(top_neg_df["complaint_count"].max()) + 12, 10)]))
-            st.plotly_chart(fig_bar, width="stretch")
+            fig_bar.update_layout(showlegend=False, xaxis=dict(range=[0, max(int(top_neg_df["complaint_count"].max()) + 14, 10)]))
+            st.plotly_chart(fig_bar, width="stretch", config={"displayModeBar": False})
 
     render_final_verdict_cards(verdict)
 

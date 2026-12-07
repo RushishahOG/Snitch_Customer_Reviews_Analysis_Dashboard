@@ -140,17 +140,19 @@ html, body, [class*="css"] {
 }
 .snitch-page-title {
     font-family: 'Fraunces', Georgia, serif;
-    font-size: 40px;
+    font-size: clamp(26px, 4.2vw, 40px);
     font-weight: 600;
     line-height: 1.12;
     letter-spacing: -0.02em;
     color: var(--text-color);
     margin: 0 0 6px 0;
+    overflow-wrap: break-word;
 }
 .snitch-page-subtitle {
-    font-size: 15px;
+    font-size: clamp(13.5px, 1.8vw, 15px);
     color: color-mix(in srgb, var(--text-color) 64%, transparent);
     margin: 0 0 18px 0;
+    line-height: 1.45;
 }
 .snitch-kpi-card {
     background-color: var(--secondary-background-color);
@@ -287,6 +289,68 @@ html, body, [class*="css"] {
     color: var(--text-color);
     font-size: 14px;
     line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+/* Responsive charts & tables: prevent horizontal page overflow */
+.js-plotly-plot, .plot-container, [data-testid="stPlotlyChart"] {
+    max-width: 100% !important;
+    overflow: hidden !important;
+}
+[data-testid="stDataFrame"] {
+    max-width: 100% !important;
+    overflow-x: auto !important;
+}
+/* Tablet breakpoint (<= 1024px): wrap multi-column rows cleanly */
+@media (max-width: 1024px) {
+    .block-container {
+        padding-left: 1.25rem !important;
+        padding-right: 1.25rem !important;
+    }
+    [data-testid="stHorizontalBlock"] {
+        flex-wrap: wrap !important;
+        gap: 12px !important;
+    }
+    [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+        min-width: calc(50% - 10px) !important;
+        flex: 1 1 calc(50% - 10px) !important;
+    }
+    .snitch-kpi-card {
+        min-height: 136px;
+    }
+}
+/* Mobile breakpoint (<= 640px): single-column stack & 44px touch targets */
+@media (max-width: 640px) {
+    .block-container {
+        padding-top: 0.9rem !important;
+        padding-left: 0.85rem !important;
+        padding-right: 0.85rem !important;
+        padding-bottom: 2rem !important;
+    }
+    [data-testid="stHorizontalBlock"] {
+        gap: 10px !important;
+    }
+    [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+        min-width: 100% !important;
+        flex: 1 1 100% !important;
+    }
+    .snitch-kpi-card {
+        min-height: auto;
+        padding: 13px 14px;
+    }
+    .snitch-kpi-value {
+        font-size: 26px;
+        margin: 6px 0 4px 0;
+    }
+    .stButton button,
+    [data-testid="stDownloadButton"] button,
+    [data-testid="stDownloadButton"] a,
+    [data-testid="stBaseButton-secondary"],
+    [data-testid="stBaseButton-primary"],
+    [data-testid="stBaseLinkButton-secondary"],
+    [data-testid="stBaseLinkButton-primary"] {
+        min-height: 44px !important;
+        width: 100% !important;
+    }
 }
 </style>
         """,
@@ -433,11 +497,13 @@ def apply_snitch_plotly_template(
         xaxis=dict(
             showgrid=False,
             zeroline=False,
+            automargin=True,
             linecolor="rgba(138, 131, 120, 0.25)",
             tickfont=dict(color="#8A8378", size=12),
         ),
         yaxis=dict(
             showgrid=True,
+            automargin=True,
             gridcolor="rgba(138, 131, 120, 0.16)",
             gridwidth=1,
             zeroline=False,
