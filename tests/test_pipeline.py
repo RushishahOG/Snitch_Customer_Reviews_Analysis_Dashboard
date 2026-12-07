@@ -46,3 +46,7 @@ def test_full_pipeline_and_exports():
 
     for name, path in res["export_paths"].items():
         assert path.exists(), f"Missing export: {name} -> {path}"
+        assert path.stat().st_size > 0, f"Empty export: {name} -> {path}"
+
+    assert "final_docx_report" in res["export_paths"]
+    assert "final_pdf_report" in res["export_paths"]

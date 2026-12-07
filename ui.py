@@ -93,17 +93,50 @@ html, body, [class*="css"] {
     border-radius: 12px !important;
     box-shadow: none !important;
 }
-.stButton > button, .stDownloadButton > button {
-    border-radius: 999px !important;
-    border: 1px solid color-mix(in srgb, var(--text-color) 18%, transparent) !important;
+.stButton button,
+[data-testid="stDownloadButton"] button,
+[data-testid="stDownloadButton"] a,
+[data-testid="stBaseButton-secondary"],
+[data-testid="stBaseButton-primary"],
+[data-testid="stBaseLinkButton-secondary"],
+[data-testid="stBaseLinkButton-primary"] {
+    border-radius: 10px !important;
+    border: 1px solid color-mix(in srgb, var(--text-color) 24%, transparent) !important;
     background-color: var(--secondary-background-color) !important;
     color: var(--text-color) !important;
     font-size: 13.5px !important;
-    padding: 0.35rem 0.95rem !important;
+    font-weight: 500 !important;
+    padding: 0.5rem 0.95rem !important;
     box-shadow: none !important;
+    transition: border-color 0.15s ease, background-color 0.15s ease !important;
 }
-.stButton > button:hover, .stDownloadButton > button:hover {
+[data-testid="stSidebar"] [data-testid="stBaseButton-secondary"],
+[data-testid="stSidebar"] [data-testid="stBaseLinkButton-secondary"] {
+    background-color: var(--background-color) !important;
+    border: 1px solid color-mix(in srgb, var(--text-color) 26%, transparent) !important;
+}
+.stButton button:hover,
+[data-testid="stDownloadButton"] button:hover,
+[data-testid="stDownloadButton"] a:hover,
+[data-testid="stBaseButton-secondary"]:hover,
+[data-testid="stBaseLinkButton-secondary"]:hover {
     border-color: #E06F3A !important;
+    background-color: rgba(224, 111, 58, 0.12) !important;
+    color: var(--text-color) !important;
+}
+[data-testid="stBaseButton-primary"],
+[data-testid="stBaseLinkButton-primary"],
+[data-testid="stDownloadButton"] button[kind="primary"] {
+    background-color: #E06F3A !important;
+    border-color: #E06F3A !important;
+    color: #FFFFFF !important;
+}
+[data-testid="stBaseButton-primary"]:hover,
+[data-testid="stBaseLinkButton-primary"]:hover,
+[data-testid="stDownloadButton"] button[kind="primary"]:hover {
+    background-color: #C95E2C !important;
+    border-color: #C95E2C !important;
+    color: #FFFFFF !important;
 }
 .snitch-page-title {
     font-family: 'Fraunces', Georgia, serif;

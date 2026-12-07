@@ -97,38 +97,70 @@ def _render_sidebar(data: dict[str, Any], active_key: str) -> None:
         allowed = PAGE_FILTERS.get(active_key, set())
         if not allowed:
             st.caption("No sidebar filters apply on this view.")
-            return
+        else:
+            df = data["cleaned_df"]
+            mentions_df = data["aspect_mentions_df"]
 
-        df = data["cleaned_df"]
-        mentions_df = data["aspect_mentions_df"]
+            if "source" in allowed:
+                all_sources = sorted(df["source"].dropna().unique().tolist())
+                st.multiselect(
+                    "Source",
+                    options=all_sources,
+                    key="filter_sources",
+                )
 
-        if "source" in allowed:
-            all_sources = sorted(df["source"].dropna().unique().tolist())
-            st.multiselect(
-                "Source",
-                options=all_sources,
-                key="filter_sources",
-            )
+            if "sentiment" in allowed:
+                all_sentiments = ["Positive", "Negative", "Mixed", "Neutral"]
+                st.multiselect(
+                    "Sentiment",
+                    options=all_sentiments,
+                    key="filter_sentiments",
+                )
 
-        if "sentiment" in allowed:
-            all_sentiments = ["Positive", "Negative", "Mixed", "Neutral"]
-            st.multiselect(
-                "Sentiment",
-                options=all_sentiments,
-                key="filter_sentiments",
-            )
+            if "aspect" in allowed:
+                aspects = ["All"] + (
+                    sorted(mentions_df["aspect"].unique().tolist())
+                    if not mentions_df.empty
+                    else []
+                )
+                st.selectbox(
+                    "Aspect",
+                    options=aspects,
+                    key="filter_aspect",
+                )
 
-        if "aspect" in allowed:
-            aspects = ["All"] + (
-                sorted(mentions_df["aspect"].unique().tolist())
-                if not mentions_df.empty
-                else []
+        # Download Final Analysis (accessible on every page)
+        export_paths = data.get("export_paths", {})
+        docx_p = export_paths.get("final_docx_report")
+        pdf_p = export_paths.get("final_pdf_report")
+        if (docx_p and docx_p.exists()) or (pdf_p and pdf_p.exists()):
+            st.divider()
+            st.markdown(
+                '<div style="font-size:11px;font-weight:600;letter-spacing:0.08em;color:color-mix(in srgb, var(--text-color) 62%, transparent);margin-bottom:8px;">DOWNLOAD FINAL ANALYSIS</div>',
+                unsafe_allow_html=True,
             )
-            st.selectbox(
-                "Aspect",
-                options=aspects,
-                key="filter_aspect",
-            )
+            if pdf_p and pdf_p.exists():
+                st.download_button(
+                    "PDF Report (.pdf)",
+                    pdf_p.read_bytes(),
+                    file_name=pdf_p.name,
+                    mime="application/pdf",
+                    icon=":material/picture_as_pdf:",
+                    type="primary",
+                    width="stretch",
+                    key=f"sb_dl_pdf_{active_key}",
+                )
+            if docx_p and docx_p.exists():
+                st.download_button(
+                    "Word Report (.docx)",
+                    docx_p.read_bytes(),
+                    file_name=docx_p.name,
+                    mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    icon=":material/description:",
+                    type="primary",
+                    width="stretch",
+                    key=f"sb_dl_docx_{active_key}",
+                )
 
 
 def main() -> None:

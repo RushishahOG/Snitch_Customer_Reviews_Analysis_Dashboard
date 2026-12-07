@@ -24,6 +24,7 @@ from analysis.topic_modeling import (
 )
 from utils.data_loader import load_raw_reviews
 from utils.export import export_all_datasets
+from utils.report_builder import generate_final_analysis_reports
 
 
 def setup_logging() -> None:
@@ -78,7 +79,7 @@ def run_full_pipeline(export_files: bool = True) -> dict[str, Any]:
             verdict=verdict,
         )
 
-    return {
+    payload = {
         "raw_df": raw_df,
         "cleaned_df": sentiment_df,
         "quality_report": quality_report,
@@ -99,6 +100,13 @@ def run_full_pipeline(export_files: bool = True) -> dict[str, Any]:
         "verdict": verdict,
         "export_paths": export_paths,
     }
+
+    if export_files:
+        final_reports = generate_final_analysis_reports(payload)
+        payload["export_paths"]["final_docx_report"] = final_reports["docx"]
+        payload["export_paths"]["final_pdf_report"] = final_reports["pdf"]
+
+    return payload
 
 
 if __name__ == "__main__":

@@ -53,16 +53,32 @@ def render_executive_overview(data: dict[str, Any]) -> None:
                 st.session_state["filter_sentiments"] = ["Positive", "Negative", "Mixed", "Neutral"]
                 st.rerun()
         with b2:
-            pdf_p = export_paths.get("pdf_report")
-            if pdf_p and pdf_p.exists():
-                st.download_button(
-                    "↓ Export",
-                    pdf_p.read_bytes(),
-                    file_name=pdf_p.name,
-                    mime="application/pdf",
-                    width="stretch",
-                    key="exec_export_pdf",
-                )
+            docx_p = export_paths.get("final_docx_report")
+            pdf_p = export_paths.get("final_pdf_report")
+            with st.popover("↓ Final Analysis", width="stretch"):
+                st.caption("Download complete consulting report")
+                if pdf_p and pdf_p.exists():
+                    st.download_button(
+                        "PDF Report (.pdf)",
+                        pdf_p.read_bytes(),
+                        file_name=pdf_p.name,
+                        mime="application/pdf",
+                        icon=":material/picture_as_pdf:",
+                        type="primary",
+                        width="stretch",
+                        key="exec_export_pdf",
+                    )
+                if docx_p and docx_p.exists():
+                    st.download_button(
+                        "Word Report (.docx)",
+                        docx_p.read_bytes(),
+                        file_name=docx_p.name,
+                        mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                        icon=":material/description:",
+                        type="primary",
+                        width="stretch",
+                        key="exec_export_docx",
+                    )
 
     n_filtered = len(filtered)
     tp_raw = quality["source_distribution_raw"].get("Trustpilot", 0)
