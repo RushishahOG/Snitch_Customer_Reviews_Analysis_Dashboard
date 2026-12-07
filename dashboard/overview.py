@@ -11,6 +11,7 @@ from ui import (
     SENTIMENT_COLORS,
     SEVERITY_COLORS,
     apply_snitch_plotly_template,
+    get_cached_file_bytes,
     render_chart_card,
     render_donut_chart,
     render_final_verdict_cards,
@@ -60,7 +61,7 @@ def render_executive_overview(data: dict[str, Any]) -> None:
                 if pdf_p and pdf_p.exists():
                     st.download_button(
                         "PDF Report (.pdf)",
-                        pdf_p.read_bytes(),
+                        get_cached_file_bytes(str(pdf_p), pdf_p.stat().st_mtime),
                         file_name=pdf_p.name,
                         mime="application/pdf",
                         icon=":material/picture_as_pdf:",
@@ -71,7 +72,7 @@ def render_executive_overview(data: dict[str, Any]) -> None:
                 if docx_p and docx_p.exists():
                     st.download_button(
                         "Word Report (.docx)",
-                        docx_p.read_bytes(),
+                        get_cached_file_bytes(str(docx_p), docx_p.stat().st_mtime),
                         file_name=docx_p.name,
                         mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                         icon=":material/description:",

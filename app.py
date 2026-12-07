@@ -5,32 +5,11 @@ from pathlib import Path
 from typing import Any
 import streamlit as st
 
-from pipeline import run_full_pipeline
-from dashboard.aspects import render_aspects_page
-from dashboard.journey import render_journey_page
-from dashboard.negative_insights import render_negative_page
-from dashboard.overview import (
-    render_data_quality,
-    render_executive_overview,
-    render_raw_explorer,
-)
-from dashboard.positive_insights import render_positive_page
-from dashboard.root_causes import render_root_causes_page
-from dashboard.sentiment import render_sentiment_page
-from dashboard.strategy import render_roadmap_kpis_page, render_strategy_page
-from dashboard.topics import render_topics_page
-from ui import get_theme_tokens, inject_theme_css
+from ui import get_cached_file_bytes, inject_theme_css
+from utils.perf import measure_stage
 
 FAVICON_PATH = Path(__file__).resolve().parent / "favicon.png"
 LOGO_PATH = Path(__file__).resolve().parent / "snitch_logo.png"
-
-
-@st.cache_data
-def _get_logo_data_uri() -> str:
-    if not LOGO_PATH.exists():
-        return ""
-    encoded = base64.b64encode(LOGO_PATH.read_bytes()).decode("ascii")
-    return f"data:image/png;base64,{encoded}"
 
 st.set_page_config(
     page_title="SNITCH Intelligence",
@@ -40,9 +19,24 @@ st.set_page_config(
 )
 
 
-@st.cache_resource(show_spinner="Running reproducible NLP & strategy pipeline...")
+@st.cache_data(show_spinner=False)
+def _get_logo_data_uri() -> str:
+    if not LOGO_PATH.exists():
+        return ""
+    encoded = base64.b64encode(LOGO_PATH.read_bytes()).decode("ascii")
+    return f"data:image/png;base64,{encoded}"
+
+
+@st.cache_resource(show_spinner="Loading SnitchScope intelligence...")
 def get_pipeline_data() -> dict[str, Any]:
-    return run_full_pipeline(export_files=True)
+    """Load precomputed Parquet/JSON store in <0.1s; run full NLP pipeline only on cache miss/invalidation."""
+    from pipeline import load_precomputed_bundle, run_full_pipeline
+
+    with measure_stage("data_load"):
+        bundle = load_precomputed_bundle()
+        if bundle is not None:
+            return bundle
+        return run_full_pipeline(export_files=True)
 
 
 # Which sidebar filters each page actually supports
@@ -63,15 +57,13 @@ PAGE_FILTERS: dict[str, set[str]] = {
 
 
 def _init_filter_state(data: dict[str, Any]) -> None:
+    if "filter_sources" in st.session_state and "filter_sentiments" in st.session_state and "filter_aspect" in st.session_state:
+        return
     df = data["cleaned_df"]
     all_sources = sorted(df["source"].dropna().unique().tolist())
-    all_sentiments = ["Positive", "Negative", "Mixed", "Neutral"]
-    if "filter_sources" not in st.session_state:
-        st.session_state["filter_sources"] = all_sources
-    if "filter_sentiments" not in st.session_state:
-        st.session_state["filter_sentiments"] = all_sentiments
-    if "filter_aspect" not in st.session_state:
-        st.session_state["filter_aspect"] = "All"
+    st.session_state.setdefault("filter_sources", all_sources)
+    st.session_state.setdefault("filter_sentiments", ["Positive", "Negative", "Mixed", "Neutral"])
+    st.session_state.setdefault("filter_aspect", "All")
 
 
 def _render_sidebar(data: dict[str, Any], active_key: str) -> None:
@@ -82,15 +74,7 @@ def _render_sidebar(data: dict[str, Any], active_key: str) -> None:
                 f'<div style="padding:2px 0 14px 0;border-bottom:1px solid color-mix(in srgb, var(--text-color) 16%, transparent);margin-bottom:14px;">'
                 f'<img src="{logo_uri}" alt="SNITCH" style="width:100%;height:56px;object-fit:cover;object-position:center;border-radius:10px;border:1px solid color-mix(in srgb, var(--text-color) 16%, transparent);display:block;" />'
                 f'<div style="font-size:11px;color:color-mix(in srgb, var(--text-color) 62%, transparent);letter-spacing:0.10em;margin-top:8px;text-align:center;">CUSTOMER INTELLIGENCE</div>'
-                f'</div>',
-                unsafe_allow_html=True,
-            )
-        else:
-            st.markdown(
-                '<div style="padding:4px 0 14px 0;border-bottom:1px solid color-mix(in srgb, var(--text-color) 16%, transparent);margin-bottom:14px;">'
-                '<div style="font-family:\'Fraunces\',serif;font-size:17px;font-weight:600;color:var(--text-color);line-height:1.1;">SNITCH</div>'
-                '<div style="font-size:11.5px;color:color-mix(in srgb, var(--text-color) 62%, transparent);letter-spacing:0.06em;">INTELLIGENCE</div>'
-                '</div>',
+                f"</div>",
                 unsafe_allow_html=True,
             )
 
@@ -103,17 +87,12 @@ def _render_sidebar(data: dict[str, Any], active_key: str) -> None:
 
             if "source" in allowed:
                 all_sources = sorted(df["source"].dropna().unique().tolist())
-                st.multiselect(
-                    "Source",
-                    options=all_sources,
-                    key="filter_sources",
-                )
+                st.multiselect("Source", options=all_sources, key="filter_sources")
 
             if "sentiment" in allowed:
-                all_sentiments = ["Positive", "Negative", "Mixed", "Neutral"]
                 st.multiselect(
                     "Sentiment",
-                    options=all_sentiments,
+                    options=["Positive", "Negative", "Mixed", "Neutral"],
                     key="filter_sentiments",
                 )
 
@@ -123,13 +102,8 @@ def _render_sidebar(data: dict[str, Any], active_key: str) -> None:
                     if not mentions_df.empty
                     else []
                 )
-                st.selectbox(
-                    "Aspect",
-                    options=aspects,
-                    key="filter_aspect",
-                )
+                st.selectbox("Aspect", options=aspects, key="filter_aspect")
 
-        # Download Final Analysis (accessible on every page)
         export_paths = data.get("export_paths", {})
         docx_p = export_paths.get("final_docx_report")
         pdf_p = export_paths.get("final_pdf_report")
@@ -142,7 +116,7 @@ def _render_sidebar(data: dict[str, Any], active_key: str) -> None:
             if pdf_p and pdf_p.exists():
                 st.download_button(
                     "PDF Report (.pdf)",
-                    pdf_p.read_bytes(),
+                    get_cached_file_bytes(str(pdf_p), pdf_p.stat().st_mtime),
                     file_name=pdf_p.name,
                     mime="application/pdf",
                     icon=":material/picture_as_pdf:",
@@ -153,7 +127,7 @@ def _render_sidebar(data: dict[str, Any], active_key: str) -> None:
             if docx_p and docx_p.exists():
                 st.download_button(
                     "Word Report (.docx)",
-                    docx_p.read_bytes(),
+                    get_cached_file_bytes(str(docx_p), docx_p.stat().st_mtime),
                     file_name=docx_p.name,
                     mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                     icon=":material/description:",
@@ -163,34 +137,43 @@ def _render_sidebar(data: dict[str, Any], active_key: str) -> None:
                 )
 
 
+def _lazy_page(key: str, module_name: str, func_name: str, data: dict[str, Any]):
+    """Lazy-import only the active page module so unused pages add zero startup overhead."""
+    def _page():
+        import importlib
+
+        _render_sidebar(data, key)
+        with measure_stage(f"render_{key}"):
+            mod = importlib.import_module(module_name)
+            getattr(mod, func_name)(data)
+    return _page
+
+
 def main() -> None:
-    inject_theme_css()
-    data = get_pipeline_data()
-    _init_filter_state(data)
+    try:
+        inject_theme_css()
+        data = get_pipeline_data()
+        _init_filter_state(data)
+    except Exception as exc:
+        st.error(f"SnitchScope failed to initialize: {exc}")
+        st.stop()
 
-    # Define st.Page entries (callable wrappers pass pipeline data)
-    def _wrap(key: str, fn):
-        def _page():
-            _render_sidebar(data, key)
-            fn(data)
-        return _page
+    pg_exec = st.Page(_lazy_page("executive", "dashboard.overview", "render_executive_overview", data), title="Executive", icon=":material/analytics:", url_path="executive", default=True)
+    pg_dq = st.Page(_lazy_page("data_quality", "dashboard.overview", "render_data_quality", data), title="Data Quality", icon=":material/fact_check:", url_path="data-quality")
 
-    pg_exec = st.Page(_wrap("executive", render_executive_overview), title="Executive", icon=":material/analytics:", url_path="executive", default=True)
-    pg_dq = st.Page(_wrap("data_quality", render_data_quality), title="Data Quality", icon=":material/fact_check:", url_path="data-quality")
+    pg_sent = st.Page(_lazy_page("sentiment", "dashboard.sentiment", "render_sentiment_page", data), title="Sentiment", icon=":material/mood:", url_path="sentiment")
+    pg_pos = st.Page(_lazy_page("positives", "dashboard.positive_insights", "render_positive_page", data), title="Positives", icon=":material/thumb_up:", url_path="positives")
+    pg_neg = st.Page(_lazy_page("pain_points", "dashboard.negative_insights", "render_negative_page", data), title="Pain Points", icon=":material/warning:", url_path="pain-points")
+    pg_asp = st.Page(_lazy_page("aspects", "dashboard.aspects", "render_aspects_page", data), title="Aspects", icon=":material/grid_view:", url_path="aspects")
+    pg_top = st.Page(_lazy_page("topics", "dashboard.topics", "render_topics_page", data), title="Topics", icon=":material/hub:", url_path="topics")
 
-    pg_sent = st.Page(_wrap("sentiment", render_sentiment_page), title="Sentiment", icon=":material/mood:", url_path="sentiment")
-    pg_pos = st.Page(_wrap("positives", render_positive_page), title="Positives", icon=":material/thumb_up:", url_path="positives")
-    pg_neg = st.Page(_wrap("pain_points", render_negative_page), title="Pain Points", icon=":material/warning:", url_path="pain-points")
-    pg_asp = st.Page(_wrap("aspects", render_aspects_page), title="Aspects", icon=":material/grid_view:", url_path="aspects")
-    pg_top = st.Page(_wrap("topics", render_topics_page), title="Topics", icon=":material/hub:", url_path="topics")
+    pg_rc = st.Page(_lazy_page("root_cause", "dashboard.root_causes", "render_root_causes_page", data), title="Root Cause", icon=":material/account_tree:", url_path="root-cause")
+    pg_jour = st.Page(_lazy_page("journey", "dashboard.journey", "render_journey_page", data), title="Journey", icon=":material/route:", url_path="journey")
 
-    pg_rc = st.Page(_wrap("root_cause", render_root_causes_page), title="Root Cause", icon=":material/account_tree:", url_path="root-cause")
-    pg_jour = st.Page(_wrap("journey", render_journey_page), title="Journey", icon=":material/route:", url_path="journey")
+    pg_strat = st.Page(_lazy_page("snitch_now", "dashboard.strategy", "render_strategy_page", data), title="Snitch Now", icon=":material/bolt:", url_path="snitch-now")
+    pg_road = st.Page(_lazy_page("roadmap_kpis", "dashboard.strategy", "render_roadmap_kpis_page", data), title="Roadmap & KPIs", icon=":material/flag:", url_path="roadmap-kpis")
 
-    pg_strat = st.Page(_wrap("snitch_now", render_strategy_page), title="Snitch Now", icon=":material/bolt:", url_path="snitch-now")
-    pg_road = st.Page(_wrap("roadmap_kpis", render_roadmap_kpis_page), title="Roadmap & KPIs", icon=":material/flag:", url_path="roadmap-kpis")
-
-    pg_raw = st.Page(_wrap("review_explorer", render_raw_explorer), title="Review Explorer", icon=":material/table_view:", url_path="review-explorer")
+    pg_raw = st.Page(_lazy_page("review_explorer", "dashboard.overview", "render_raw_explorer", data), title="Review Explorer", icon=":material/table_view:", url_path="review-explorer")
 
     nav = st.navigation(
         {

@@ -29,6 +29,13 @@ SEVERITY_COLORS = {
 }
 
 
+@st.cache_data(ttl=3600, show_spinner=False)
+def get_cached_file_bytes(path_str: str, mtime: float) -> bytes:
+    """Cache file bytes in memory keyed by path and mtime to avoid repeated disk reads on reruns."""
+    from pathlib import Path
+    return Path(path_str).read_bytes()
+
+
 def is_dark_theme() -> bool:
     """Detect active theme using backgroundColor luminance when available, defaulting to Dark."""
     try:
